@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Sort Benchmark — SNAP ego-Facebook</title>
+
+  <!-- Menghubungkan file tampilan (CSS) yang terpisah -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    
+    <!-- ==================== HEADER ==================== -->
+    <header class="header">
+      <div class="header-top">
+        <div>
+          <h1>Quick Sort: Rekursif vs Iteratif</h1>
+          <p class="subtitle">Pengujian graf sosial Stanford SNAP ego-Facebook</p>
+        </div>
+        <span id="connection-badge" class="badge badge-disconnected">
+          <span class="badge-dot"></span>
+          <span id="connection-badge-text">Belum terhubung</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- ==================== PANEL DATASET ==================== -->
+    <section class="card" aria-labelledby="dataset-heading">
+      <div class="card-header">
+        <h2 id="dataset-heading">1. Status &amp; Identifikasi Dataset</h2>
+        <div class="button-row">
+          <label for="file-input" class="btn btn-secondary">
+            Upload File .txt
+          </label>
+          <input id="file-input" type="file" accept=".txt" hidden />
+          <button id="btn-retry-fetch" type="button" class="btn btn-ghost">
+            Coba Muat Otomatis
+          </button>
+          <button id="btn-load-sample" type="button" class="btn btn-ghost">
+            Pakai Simulasi (500 Node)
+          </button>
+        </div>
+      </div>
+
+      <p id="status-message" class="status-text">
+        Mencoba memuat <code>facebook_combined.txt</code> dari folder yang sama...
+      </p>
+
+      <!-- Ringkasan identifikasi file, node, dan edge -->
+      <div id="dataset-details" class="dataset-details hidden">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Sumber / Nama File</span>
+            <span id="info-source" class="stat-value mono">—</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Total Node Unik</span>
+            <span id="info-nodes" class="stat-value">—</span>
+            <span id="info-id-range" class="stat-sub">—</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Total Edge (Relasi)</span>
+            <span id="info-edges" class="stat-value">—</span>
+            <span id="info-lines" class="stat-sub">—</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Statistik Teman (Degree)</span>
+            <span id="info-avg-degree" class="stat-value">—</span>
+            <span id="info-max-degree" class="stat-sub">—</span>
+          </div>
+        </div>
+
+        <div class="edge-samples">
+          <div class="sample-col">
+            <span class="sample-title">3 Edge Pertama</span>
+            <div id="info-edges-first" class="sample-chips mono">—</div>
+          </div>
+          <div class="sample-col">
+            <span class="sample-title">3 Edge Terakhir</span>
+            <div id="info-edges-last" class="sample-chips mono">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL PENGATURAN UJI ==================== -->
+    <section class="card" aria-labelledby="config-heading">
+      <div class="card-header">
+        <h2 id="config-heading">2. Pengaturan Pengujian</h2>
+      </div>
+
+      <div class="controls-grid">
+        <div class="field">
+          <label for="select-mode">Jenis Data</label>
+          <select id="select-mode">
+            <option value="node">Data Akun (Node)</option>
+            <option value="edge">Relasi Pertemanan (Edge)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="select-criterion">Urutkan Berdasarkan</label>
+          <select id="select-criterion">
+            <option value="degree">Jumlah Follower (Degree)</option>
+            <option value="id">ID Pengguna</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="select-direction">Arah Urutan</label>
+          <select id="select-direction">
+            <option value="desc">Turun (Descending)</option>
+            <option value="asc">Naik (Ascending)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="select-scenario">Skenario Data</label>
+          <select id="select-scenario">
+            <option value="random">Asli / Acak</option>
+            <option value="sorted">Sudah Terurut</option>
+            <option value="almost">Hampir Terurut (5% Acak)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="select-limit">Ukuran Sampel</label>
+          <select id="select-limit">
+            <option value="2000">2.000 data</option>
+            <option value="5000">5.000 data</option>
+            <option value="all">Semua data</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="select-pivot">Strategi Pivot</label>
+          <select id="select-pivot">
+            <option value="last">Last Element</option>
+            <option value="median3">Median-of-Three</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Peringatan otomatis bila kombinasi berisiko lambat O(n^2) -->
+      <div id="warning-banner" class="warning-banner hidden" role="alert">
+        <p id="warning-text"></p>
+        <div class="warning-actions">
+          <button id="btn-confirm-heavy" type="button" class="btn btn-primary">
+            Tetap Jalankan
+          </button>
+          <button id="btn-cancel-heavy" type="button" class="btn btn-ghost">
+            Batal
+          </button>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <span id="run-summary" class="run-summary"></span>
+        <button id="btn-run" type="button" class="btn btn-primary" disabled>
+          Jalankan Uji
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL HASIL ==================== -->
+    <section id="results-section" class="card hidden" aria-labelledby="results-heading">
+      <div class="card-header">
+        <h2 id="results-heading">3. Hasil Perbandingan</h2>
+        <span id="result-meta" class="meta-text">—</span>
+      </div>
+
+      <!-- Tabel perbandingan 4 metrik utama -->
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Metrik</th>
+              <th class="num">Rekursif (Call Stack)</th>
+              <th class="num">Iteratif (Explicit Stack)</th>
+            </tr>
+          </thead>
+          <tbody id="metrics-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Grafik batang monokrom -->
+      <div class="chart-block">
+        <div class="chart-header">
+          <h3>Visualisasi Perbandingan</h3>
+          <div class="legend">
+            <span class="legend-item">
+              <span class="legend-swatch swatch-rec"></span> Rekursif
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch swatch-iter"></span> Iteratif
+            </span>
+          </div>
+        </div>
+        <div id="chart-container" class="chart-grid"></div>
+      </div>
+
+      <!-- Sampel 10 data teratas hasil pengurutan -->
+      <div class="sample-result-block">
+        <h3>Sampel 10 Data Teratas (Setelah Diurutkan)</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead id="sample-thead"></thead>
+            <tbody id="sample-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Memuat 3 file JavaScript secara berurutan (tanpa bundler/server wajib) -->
+  <script src="js/dataset.js"></script>
+  <script src="js/quicksort.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
